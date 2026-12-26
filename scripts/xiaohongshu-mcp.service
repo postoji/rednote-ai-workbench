@@ -1,0 +1,17 @@
+[Unit]
+Description=Xiaohongshu MCP Server (Localhost Only with Memory Cap)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/xiaohongshu-mcp
+ExecStart=/opt/xiaohongshu-mcp/xiaohongshu-mcp -headless=true -port 127.0.0.1:18060
+Restart=always
+RestartSec=5
+MemoryMax=650M
+MemorySwapMax=256M
+Environment=HOME=/home/ubuntu
+
+[Install]
+WantedBy=multi-user.target

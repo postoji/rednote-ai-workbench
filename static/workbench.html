@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="referrer" content="no-referrer" />
+<title>RedNote AI 工作板</title>
+<style>
+  :root {
+    --bg: #f6f3ef; --card: #ffffff; --ink: #241f1c; --muted: #7c716a;
+    --line: rgba(36, 31, 28, 0.08); --accent: #d9465f; --accent-soft: rgba(217, 70, 95, 0.10);
+    --ok: #2f855a; --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif; min-height: 100vh; }
+  .topbar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(var(--safe-top) + 12px) 16px 12px; background: rgba(246, 243, 239, 0.92); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .topbar-title { font-size: 16px; font-weight: 700; }
+  .btn-icon { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 14px 14px calc(var(--safe-bottom) + 84px); }
+  .profile-card { background: var(--card); border-radius: 18px; padding: 16px; border: 1px solid var(--line); box-shadow: 0 4px 18px rgba(36, 31, 28, 0.04); margin-bottom: 14px; }
+  .profile-row { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; background: #e9e2dc; flex-shrink: 0; border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .p-name { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .badge-live { font-size: 11px; font-weight: 600; color: var(--ok); background: rgba(47, 133, 90, 0.12); padding: 2px 8px; border-radius: 999px; }
+  .p-bio { font-size: 12px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .p-stats { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .p-stats strong { color: var(--ink); font-size: 14px; margin-right: 2px; }
+  .btn-primary { border: none; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+  .tab { flex: 1; text-align: center; padding: 9px 10px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; }
+  .tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .notes-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px; scrollbar-width: none; }
+  .notes-strip::-webkit-scrollbar { display: none; }
+  .note-pill { flex: 0 0 156px; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; cursor: pointer; transition: 0.15s; }
+  .note-pill.active { border-color: var(--accent); box-shadow: 0 4px 14px var(--accent-soft); }
+  .note-cover { width: 100%; height: 96px; object-fit: cover; background: #ebe5df; display: block; }
+  .note-meta { padding: 8px 9px; }
+  .note-title { font-size: 12px; font-weight: 600; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .note-likes { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 10px; font-size: 13px; color: var(--muted); }
+  .comment-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; margin-bottom: 10px; }
+  .comment-card.sub { margin-left: 18px; background: #fcfaf8; }
+  .c-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .c-author { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .c-avatar { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: #e8e1da; }
+  .c-note-tag { font-size: 11px; color: var(--muted); background: #f2ede8; padding: 2px 7px; border-radius: 6px; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-body { font-size: 14px; line-height: 1.55; margin: 8px 0 10px; color: var(--ink); word-break: break-word; }
+  .c-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .c-meta { font-size: 11px; color: var(--muted); }
+  .btn-ghost { border: 1px solid rgba(217, 70, 95, 0.35); background: var(--accent-soft); color: var(--accent); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .composer { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); display: none; }
+  .composer.open { display: block; }
+  .composer-hint { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font-size: 12px; background: #faf8f5; margin-bottom: 8px; outline: none; }
+  .composer textarea { width: 100%; min-height: 68px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; font-size: 13px; line-height: 1.5; resize: vertical; font-family: inherit; color: var(--ink); outline: none; }
+  .composer-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  .empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13px; background: var(--card); border-radius: 14px; border: 1px dashed var(--line); }
+  .toast { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 74px); transform: translateX(-50%); background: rgba(36, 31, 28, 0.92); color: #fff; padding: 9px 16px; border-radius: 999px; font-size: 13px; z-index: 99; display: none; max-width: 88vw; text-align: center; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="btn-icon" onclick="history.length > 1 ? history.back() : (location.href = '/')">← 返回</button>
+  <div class="topbar-title">RedNote AI 工作板</div>
+  <button class="btn-icon" onclick="loadOverview(true)">🔄 刷新</button>
+</div>
+
+<div class="wrap">
+  <div class="profile-card">
+    <div class="profile-row">
+      <img id="pAvatar" class="avatar" src="" alt="" />
+      <div style="flex:1; min-width:0;">
+        <div class="p-name">
+          <span id="pName">AI 伴侣账号</span>
+          <span class="badge-live">真小红书已连线</span>
+        </div>
+        <div id="pBio" class="p-bio">正在同步主页...</div>
+      </div>
+    </div>
+    <div class="p-stats">
+      <span><strong id="sFollows">-</strong>关注</span>
+      <span><strong id="sFans">-</strong>粉丝</span>
+      <span><strong id="sLikes">-</strong>获赞与收藏</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div id="tabNotes" class="tab active" onclick="switchTab('notes')">📝 我的笔记 & 全部评论</div>
+    <div id="tabNotif" class="tab" onclick="switchTab('notif')">🔔 评论通知箱</div>
+  </div>
+
+  <div id="panelNotes">
+    <div id="notesStrip" class="notes-strip"></div>
+    <div class="section-head">
+      <span id="currentNoteLabel">选择一篇笔记查看全部真实评论</span>
+      <span style="display:flex;align-items:center;gap:8px;">
+        <span id="commentCountLabel"></span>
+        <button id="refreshCommentsBtn" class="btn-icon" style="padding:3px 10px;font-size:12px;display:none;" onclick="refreshCurrentComments()">🔄 刷新评论</button>
+      </span>
+    </div>
+    <div id="commentsList"><div class="empty">正在拉取真实笔记...</div></div>
+  </div>
+
+  <div id="panelNotif" style="display:none;">
+    <div class="section-head">
+      <span>最近收到的「评论和@」</span>
+      <button class="btn-icon" style="padding:3px 10px;font-size:12px;" onclick="loadNotifications()">刷新通知</button>
+    </div>
+    <div id="notifList"><div class="empty">点击加载评论通知...</div></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const API = '/api/xhs-workbench';
+const state = { notes: [], selectedFeedId: '', selectedXsec: '', selectedTitle: '', tab: 'notes' };
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = 'none'; }, 2800);
+}
+function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function imgProxy(u) { return u ? (API + '/img-proxy?url=' + encodeURIComponent(String(u))) : ''; }
+
+async function apiJson(url, opts = {}) {
+  const res = await fetch(url, { credentials: 'same-origin', ...opts });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.detail || data.message || ('HTTP ' + res.status));
+  return data;
+}
+
+function applyOverview(data) {
+  const p = data.profile || {};
+  document.getElementById('pName').textContent = p.nickname || 'AI 伴侣账号';
+  document.getElementById('pBio').textContent = (p.desc || '已连接真实小红书账号') + (data.updated_at ? ` · 同步于 ${data.updated_at}` : '');
+  if (p.avatar) document.getElementById('pAvatar').src = imgProxy(p.avatar);
+  document.getElementById('sFollows').textContent = p.follows || '0';
+  document.getElementById('sFans').textContent = p.fans || '0';
+  document.getElementById('sLikes').textContent = p.interaction || '0';
+  state.notes = data.notes || [];
+  renderNotes();
+  if (state.notes.length && !state.selectedFeedId) {
+    document.getElementById('currentNoteLabel').textContent = '共 ' + state.notes.length + ' 篇真实笔记';
+    document.getElementById('commentsList').innerHTML = '<div class="empty">点击上方任意一篇笔记，加载它的全部真实评论 ✨</div>';
+  }
+}
+
+async function loadOverview(force = false) {
+  if (!force) {
+    try {
+      const local = JSON.parse(localStorage.getItem('rednote_wb_overview_v1') || 'null');
+      if (local && local.ok) applyOverview(local);
+    } catch {}
+  } else {
+    showToast('正在向真小红书同步最新主页...');
+  }
+  try {
+    const data = await apiJson(API + '/overview?refresh=' + (force ? '1' : '0'));
+    try { localStorage.setItem('rednote_wb_overview_v1', JSON.stringify(data)); } catch {}
+    applyOverview(data);
+    if (force) showToast('主页已同步到最新！');
+  } catch (e) {
+    if (!state.notes.length) document.getElementById('commentsList').innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>';
+    else showToast('刷新失败：' + e.message);
+  }
+}
+
+function renderNotes() {
+  const strip = document.getElementById('notesStrip');
+  strip.innerHTML = state.notes.map(n => `
+    <div class="note-pill ${n.feed_id === state.selectedFeedId ? 'active' : ''}"
+         onclick="selectNote('${esc(n.feed_id)}','${esc(n.xsec_token)}','${esc(n.title)}')">
+      ${n.cover ? `<img class="note-cover" src="${esc(imgProxy(n.cover))}" loading="lazy" />` : `<div class="note-cover"></div>`}
+      <div class="note-meta">
+        <div class="note-title">${esc(n.title)}</div>
+        <div class="note-likes">❤️ ${esc(n.likes)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function selectNote(feedId, xsec, title, forceRefresh = false) {
+  state.selectedFeedId = feedId; state.selectedXsec = xsec; state.selectedTitle = title;
+  renderNotes();
+  document.getElementById('currentNoteLabel').textContent = '《' + title + '》';
+  document.getElementById('refreshCommentsBtn').style.display = 'inline-block';
+  document.getElementById('commentCountLabel').textContent = forceRefresh ? '刷新中...' : '加载中...';
+  if (forceRefresh) document.getElementById('commentsList').innerHTML = '<div class="empty">正在拉取最新评论...</div>';
+  try {
+    const qs = new URLSearchParams({ feed_id: feedId, xsec_token: xsec, note_title: title, refresh: forceRefresh ? '1' : '0' });
+    const data = await apiJson(API + '/comments?' + qs.toString());
+    const list = data.comments || [];
+    document.getElementById('commentCountLabel').textContent = list.length + ' 条评论' + (data.updated_at ? ' · ' + data.updated_at : '');
+    renderComments('commentsList', list);
+  } catch (e) {
+    document.getElementById('commentsList').innerHTML = '<div class="empty">拉取失败：' + esc(e.message) + '</div>';
+  }
+}
+function refreshCurrentComments() { if (state.selectedFeedId) selectNote(state.selectedFeedId, state.selectedXsec, state.selectedTitle, true); }
+
+async function loadNotifications() {
+  const box = document.getElementById('notifList');
+  box.innerHTML = '<div class="empty">正在拉取评论通知...</div>';
+  try {
+    const data = await apiJson(API + '/notifications');
+    renderComments('notifList', data.notifications || []);
+  } catch (e) {
+    box.innerHTML = '<div class="empty">拉取失败：' + esc(e.message) + '</div>';
+  }
+}
+
+function renderComments(containerId, list) {
+  const box = document.getElementById(containerId);
+  if (!list.length) { box.innerHTML = '<div class="empty">暂时还没有评论哦～</div>'; return; }
+  box.innerHTML = list.map((c, idx) => {
+    const cid = `${containerId}_${idx}`;
+    return `
+      <div class="comment-card ${c.is_sub ? 'sub' : ''}">
+        <div class="c-head">
+          <div class="c-author">
+            ${c.avatar ? `<img class="c-avatar" src="${esc(imgProxy(c.avatar))}" />` : ''}
+            <span>${esc(c.nickname)}${c.reply_to ? ` <span style="font-weight:400;color:var(--muted);">回复 ${esc(c.reply_to)}</span>` : ''}</span>
+          </div>
+          ${c.note_title ? `<span class="c-note-tag">${esc(c.note_title)}</span>` : ''}
+        </div>
+        <div class="c-body">${esc(c.content)}</div>
+        <div class="c-actions">
+          <span class="c-meta">${c.likes ? '❤️ ' + esc(c.likes) : ''}</span>
+          <button class="btn-ghost" onclick="openAndDraft('${cid}')">✨ 让 AI 拟回复</button>
+        </div>
+        <div class="composer" id="comp_${cid}"
+             data-source="${esc(c.source || 'feed')}" data-feed-id="${esc(c.feed_id || '')}"
+             data-xsec="${esc(c.xsec_token || '')}" data-comment-id="${esc(c.comment_id || '')}"
+             data-user-id="${esc(c.user_id || '')}" data-title="${esc(c.note_title || '')}"
+             data-author="${esc(c.nickname || '')}" data-content="${esc(c.content || '')}">
+          <input class="composer-hint" id="hint_${cid}" type="text" placeholder="可选：给 AI 的回复方向提示" />
+          <textarea id="txt_${cid}" placeholder="AI 拟好的草稿会出现在这里，可先修改再确认发送..."></textarea>
+          <div class="composer-btns">
+            <button class="btn-icon" onclick="draftReply('${cid}')">🔄 重新拟</button>
+            <button class="btn-primary" id="send_${cid}" onclick="sendReply('${cid}')">📤 确认发到真小红书</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openAndDraft(cid) {
+  document.getElementById('comp_' + cid).classList.add('open');
+  if (!document.getElementById('txt_' + cid).value.trim()) draftReply(cid);
+}
+async function draftReply(cid) {
+  const comp = document.getElementById('comp_' + cid);
+  const txt = document.getElementById('txt_' + cid);
+  txt.value = '正在拟稿...';
+  try {
+    const data = await apiJson(API + '/draft-reply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        note_title: comp.dataset.title, comment_author: comp.dataset.author,
+        comment_content: comp.dataset.content, user_hint: document.getElementById('hint_' + cid).value.trim(),
+      }),
+    });
+    txt.value = data.draft || '';
+  } catch (e) { txt.value = ''; showToast('拟稿失败：' + e.message); }
+}
+async function sendReply(cid) {
+  const comp = document.getElementById('comp_' + cid);
+  const btn = document.getElementById('send_' + cid);
+  const content = document.getElementById('txt_' + cid).value.trim();
+  if (!content) { showToast('回复内容不能为空'); return; }
+  btn.disabled = true; btn.textContent = '发送中...';
+  try {
+    await apiJson(API + '/send-reply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        source: comp.dataset.source, feed_id: comp.dataset.feedId, xsec_token: comp.dataset.xsec,
+        comment_id: comp.dataset.commentId, user_id: comp.dataset.userId, content,
+      }),
+    });
+    btn.textContent = '✅ 已发到真小红书';
+    showToast('回复已发送！');
+  } catch (e) { btn.disabled = false; btn.textContent = '📤 确认发到真小红书'; showToast('发送失败：' + e.message); }
+}
+
+function switchTab(t) {
+  state.tab = t;
+  document.getElementById('tabNotes').classList.toggle('active', t === 'notes');
+  document.getElementById('tabNotif').classList.toggle('active', t === 'notif');
+  document.getElementById('panelNotes').style.display = t === 'notes' ? '' : 'none';
+  document.getElementById('panelNotif').style.display = t === 'notif' ? '' : 'none';
+  if (t === 'notif') loadNotifications();
+}
+loadOverview(false);
+</script>
+</body>
+</html>
